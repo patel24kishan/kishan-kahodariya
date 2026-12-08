@@ -1,0 +1,56 @@
+{
+  "slug": "werewolf",
+  "title": "Werewolf - Kill or Be Killed",
+  "shortDescription": "Classic party game, played online without cards.",
+  "longDescription": "",
+  "dateDisplay": "Dec",
+  "tags": [
+    "Unity WebGL",
+    "ReactJS",
+    "Typescript",
+    "Android/iOS",
+    "Javascript"
+  ],
+  "category": "unity",
+  "audience": "both",
+  "featured": true,
+  "published": true,
+  "orderGame": 0,
+  "orderSoftdev": 0,
+  "hoverText": "",
+  "screenshots": [
+    {
+      "src": "/uploads/1-start.webp",
+      "alt": ""
+    },
+    {
+      "src": "/uploads/2-join-enter-code.webp",
+      "alt": ""
+    },
+    {
+      "src": "/uploads/6-host-players-roles.webp",
+      "alt": ""
+    },
+    {
+      "src": "/uploads/2-after-card-back-torn.webp",
+      "alt": ""
+    },
+    {
+      "src": "/uploads/10-player-tap-flips-and-reveals.webp",
+      "alt": ""
+    },
+    {
+      "src": "/uploads/11-host-dashboard.webp",
+      "alt": ""
+    }
+  ],
+  "videoUrl": "https://youtu.be/fKIxuzDvr68?si=TckE9x8gsnOQP4op",
+  "links": [
+    {
+      "label": "Play",
+      "url": "https://kk-werewolf-kill-or-be-killed.web.app/",
+      "kind": "play"
+    }
+  ],
+  "legacyId": null
+}
