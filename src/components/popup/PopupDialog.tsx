@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import '@fontsource/barlow-condensed/latin-700.css';
 import '@fontsource/barlow-condensed/latin-800.css';
 import '@fontsource/permanent-marker/latin-400.css';
-import { getTrack, type PopupSettings } from '@/content';
+import { getTrack, type PopupSettings, type TrackId } from '@/content';
 import { Icon, cx } from '@/components/ui';
 import { assetUrl, trackPath } from '@/lib/paths';
 import { PackStage } from './PackStage';
@@ -13,6 +13,8 @@ import styles from './PopupDialog.module.css';
 export interface PopupDialogProps {
   popup: PopupSettings;
   email: string;
+  /** The page the visitor is on: only that side's button is offered. */
+  track: TrackId;
   onClose: () => void;
 }
 
@@ -55,7 +57,7 @@ function prefersReducedMotion(): boolean {
  * "Open to work" name tag follow. Without the pack (switched off, no WebGL, or reduced
  * motion) the card is shown straight away. Every text comes from site settings.
  */
-export default function PopupDialog({ popup, email, onClose }: PopupDialogProps) {
+export default function PopupDialog({ popup, email, track, onClose }: PopupDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closingRef = useRef(false);
   const timers = useRef<number[]>([]);
@@ -207,8 +209,8 @@ export default function PopupDialog({ popup, email, onClose }: PopupDialogProps)
     window.setTimeout(() => setCopied(false), 2200);
   };
 
-  const action = (id: 'game' | 'softdev', label: string, className: string) => {
-    if (label.trim() === '') return null;
+  const actionLabel = track === 'softdev' ? popup.softLabel : popup.gameLabel;
+  const action = (id: TrackId, label: string, className: string) => {
     return (
       <Link to={trackPath(getTrack(id))} className={`${styles.action} ${className}`} onClick={requestClose} data-popup-action={id}>
         <span className={styles.actionText}>
@@ -309,11 +311,8 @@ export default function PopupDialog({ popup, email, onClose }: PopupDialogProps)
         </div>
 
         <div className={styles.extras} inert={stage < 5} aria-hidden={stage < 5}>
-          {(popup.gameLabel.trim() !== '' || popup.softLabel.trim() !== '') && (
-            <div className={styles.actions}>
-              {action('game', popup.gameLabel, styles.game ?? '')}
-              {action('softdev', popup.softLabel, styles.soft ?? '')}
-            </div>
+          {actionLabel.trim() !== '' && (
+            <div className={styles.actions}>{action(track, actionLabel, (track === 'softdev' ? styles.soft : styles.game) ?? '')}</div>
           )}
 
           {hasUtility && (

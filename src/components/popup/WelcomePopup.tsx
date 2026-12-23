@@ -65,5 +65,5 @@ export function WelcomePopup({ popup, email, track }: WelcomePopupProps) {
 
   const close = useCallback(() => setOpen(false), []);
 
-  return <Suspense fallback={null}>{open && popup.enabled && <PopupDialog popup={popup} email={email} onClose={close} />}</Suspense>;
+  return <Suspense fallback={null}>{open && popup.enabled && <PopupDialog popup={popup} email={email} track={track} onClose={close} />}</Suspense>;
 }

@@ -319,22 +319,27 @@ test.describe('welcome popup', () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="welcome-popup"]'))).toBe(true);
   });
 
-  test('the two buttons open the game page and the software page', async ({ page }) => {
+  test('each page offers only its own button, which closes the popup on that side', async ({ page }) => {
+    test.setTimeout(120_000); // five page loads, each with a tear
     const game = content.getTrack('game');
     const soft = content.getTrack('softdev');
+    const cases = [
+      { from: './', own: 'game', other: 'softdev', route: game.route },
+      { from: `./${game.route}/unity`, own: 'game', other: 'softdev', route: game.route },
+      { from: `./${game.route}/unreal`, own: 'game', other: 'softdev', route: game.route },
+      { from: `./${soft.route}`, own: 'softdev', other: 'game', route: soft.route },
+      { from: `./${soft.route}/webapps`, own: 'softdev', other: 'game', route: soft.route },
+    ];
 
-    await page.goto('./?popup=1');
-    await tearOpen(page);
-    await dialog(page).locator('[data-popup-action="softdev"]').click();
-    await expect(page).toHaveURL(new RegExp(`/${soft.route}$`));
-    await expect(dialog(page)).toHaveCount(0);
-    await expect(page.getByTestId('track-page')).toHaveAttribute('data-track', 'softdev');
-
-    await page.goto(`./${soft.route}?popup=1`);
-    await tearOpen(page);
-    await dialog(page).locator('[data-popup-action="game"]').click();
-    await expect(page).toHaveURL(new RegExp(`/${game.route}$`));
-    await expect(page.getByTestId('track-page')).toHaveAttribute('data-track', 'game');
+    for (const { from, own, other, route } of cases) {
+      await page.goto(`${from}?popup=1`);
+      await tearOpen(page);
+      await expect(dialog(page).locator(`[data-popup-action="${other}"]`)).toHaveCount(0);
+      await dialog(page).locator(`[data-popup-action="${own}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`/${route}$`));
+      await expect(dialog(page)).toHaveCount(0);
+      await expect(page.getByTestId('track-page')).toHaveAttribute('data-track', own);
+    }
   });
 
   test('Discord copies the username, Say hi writes to the site address, and Resume is gone', async ({ page, context }) => {
