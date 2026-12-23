@@ -1,6 +1,6 @@
 # Checks a pull request: types, content, the production build and both Playwright suites.
 # It never deploys. It runs for pull requests only — a plain push to a branch
-# (redesign/v2 included) does not start it.
+# does not start it.
 name: CI
 
 on:

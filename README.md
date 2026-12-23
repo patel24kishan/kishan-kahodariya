@@ -74,7 +74,8 @@ content files that do the job a server and database would otherwise do.
 │   ├── experience/  skills/  links/  education/  certificates/
 ├── public/                  files served as they are
 │   ├── admin/               the dashboard: index.html, config.yml, slug guard, preview
-│   ├── images/              profile photo and the nav logo
+│   ├── images/              profile photo, nav logo and popup artwork
+│   ├── videos/              the hero background videos
 │   └── uploads/             images uploaded through the dashboard (created on first upload)
 ├── src/
 │   ├── pages/               TrackPage: the one public page, used for both pages
@@ -82,6 +83,8 @@ content files that do the job a server and database would otherwise do.
 │   │   ├── layout/          nav and footer
 │   │   ├── sections/        hero, projects, experience, skills, education
 │   │   ├── viewer/          the media viewer
+│   │   ├── popup/           the welcome popup and its tear-open pack
+│   │   ├── motion/          scroll reveal animations
 │   │   └── ui/              buttons, chips, tabs, icons and other building blocks
 │   ├── content/             content types, schema and the content API (`@/content`)
 │   ├── styles/              design tokens, reset, base styles
@@ -231,7 +234,7 @@ Two workflows live in `.github/workflows/`:
   suites. It never deploys.
 
 `master` is the production branch. A push to it, which includes every dashboard save,
-publishes the site. Pushes to any other branch, `redesign/v2` included, do not.
+publishes the site. Pushes to any other branch do not.
 
 ## Live setup (and how to recreate it)
 

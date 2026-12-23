@@ -25,70 +25,14 @@ export function loadPackFonts(): Promise<void> {
   );
 }
 
-/**
- * Load the logo. A picture on a white background has the white cut out of it (flood fill from
- * the edges); one that is already transparent (cutOut false) is used as it is, so white parts
- * inside it (a hat's fur) are kept.
- */
-export function loadLogo(src: string, cutOutWhite = true): Promise<CanvasImageSource & { width: number; height: number } | null> {
+/** Load the logo. null when it cannot be loaded: the pack is then drawn without it. */
+export function loadLogo(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const image = new Image();
-    image.onload = () => {
-      try {
-        resolve(cutOutWhite ? cutOut(image) : image);
-      } catch {
-        resolve(null);
-      }
-    };
+    image.onload = () => resolve(image);
     image.onerror = () => resolve(null);
     image.src = src;
   });
-}
-
-function cutOut(image: HTMLImageElement): HTMLCanvasElement {
-  // The picture has a few stray pixels along its edge: crop them off.
-  const inset = 10;
-  const width = image.naturalWidth - 2 * inset;
-  const height = image.naturalHeight - 2 * inset;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('no 2d context');
-  context.drawImage(image, inset, inset, width, height, 0, 0, width, height);
-  const data = context.getImageData(0, 0, width, height);
-  const pixels = data.data;
-  const seen = new Uint8Array(width * height);
-  const stack: number[] = [];
-  const isBackground = (index: number) =>
-    (pixels[index * 4 + 3] ?? 255) < 24 || ((pixels[index * 4] ?? 0) > 238 && (pixels[index * 4 + 1] ?? 0) > 238 && (pixels[index * 4 + 2] ?? 0) > 238);
-  const push = (x: number, y: number) => {
-    const index = y * width + x;
-    if (!seen[index] && isBackground(index)) {
-      seen[index] = 1;
-      stack.push(index);
-    }
-  };
-  for (let x = 0; x < width; x++) {
-    push(x, 0);
-    push(x, height - 1);
-  }
-  for (let y = 0; y < height; y++) {
-    push(0, y);
-    push(width - 1, y);
-  }
-  while (stack.length > 0) {
-    const index = stack.pop() as number;
-    const x = index % width;
-    const y = (index - x) / width;
-    pixels[index * 4 + 3] = 0;
-    if (x > 0) push(x - 1, y);
-    if (x < width - 1) push(x + 1, y);
-    if (y > 0) push(x, y - 1);
-    if (y < height - 1) push(x, y + 1);
-  }
-  context.putImageData(data, 0, 0);
-  return canvas;
 }
 
 export function drawPackArt(text: PackArtText, logo: (CanvasImageSource & { width: number; height: number }) | null): HTMLCanvasElement {

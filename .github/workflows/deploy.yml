@@ -1,6 +1,6 @@
 # Builds the site and publishes it to GitHub Pages.
 #
-# Nothing is published until BOTH of these are true (see README.md, "Go-live checklist"):
+# Publishing needs BOTH of these (see README.md, "Live setup"):
 #   1. this file is on the production branch named below, and
 #   2. the repository's Pages source is "GitHub Actions"
 #      (Settings > Pages > Build and deployment > Source).
@@ -11,9 +11,7 @@ on:
     # ---------------------------------------------------------------------------------
     # PRODUCTION BRANCH — the one place it is named.
     # A push to this branch rebuilds and publishes the site; saving in /admin is such a
-    # push. Pushes to any other branch (redesign/v2 included) do nothing here. At go-live
-    # the owner merges redesign/v2 into master; until this file is on master and the Pages
-    # source is "GitHub Actions", nothing is published.
+    # push. Pushes to any other branch do nothing here.
     # ---------------------------------------------------------------------------------
     branches: [master]
   # Manual run: Actions > Deploy > Run workflow.
