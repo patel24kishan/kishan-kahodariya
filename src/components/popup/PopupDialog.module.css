@@ -59,9 +59,9 @@
   animation: none;
 }
 
-/* After the load screen the popup takes a little longer to fade in. */
+/* After the load screen: a short fade, done before the screen is removed (index.html). */
 .fromLoad {
-  animation-duration: 0.55s;
+  animation-duration: 0.2s;
 }
 
 .popup:focus {
