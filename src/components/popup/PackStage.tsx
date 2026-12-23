@@ -26,9 +26,12 @@ const CANVAS_HEIGHT = 560;
 const PACK_X = 35;
 const PACK_Y = 150;
 const TEAR_Y = PACK_Y + 46;
+/** The idle demo: one slide from left to right (seconds), then a pause before the next one. */
+const DEMO_SLIDE = 1.8;
+const DEMO_GAP = 5;
 
 interface TearState {
-  /** 0..1: how far the handle has been dragged along the tear line. */
+  /** 0..1: how far the pack has been cut; the handle along the tear line. */
   p: number;
   /** 0..1: the torn strip flying away. */
   fly: number;
@@ -43,14 +46,16 @@ interface TearState {
   /** When the idle demo may run (performance.now() time; Infinity while the handle is held). */
   demoAt: number;
   demoStart: number;
-  drag: { id: number; x: number; p: number; scale: number } | null;
+  drag: { id: number; x: number; cutting: boolean } | null;
 }
 
 /**
  * The sealed foil pack, drawn by a fragment shader (see packShader.ts), with the dashed tear
- * guide and a fingertip handle. While nobody touches it, the finger slides along the guide and
- * back on its own (the pack stays shut) to show how to open it. The handle is dragged along the
- * guide; a tap, a click or Enter / the right arrow tears the pack by itself.
+ * guide and a fingertip handle. While nobody touches it, the finger slides along the guide,
+ * fading out on its own (the pack stays shut) to show how to open it, pausing between slides. The handle is dragged along the
+ * guide; a tap, a click or Enter / the right arrow tears the pack by itself. The hand is only
+ * a guide: a swipe to the right starting anywhere on the strip around the line cuts too, and
+ * the cut follows the pointer.
  * It reports onTorn() once, then keeps drawing the flying strip until the parent removes it.
  */
 export function PackStage({ title, edition, footer, hint, scale, onReady, onTorn, onUnsupported }: PackStageProps) {
@@ -266,16 +271,20 @@ export function PackStage({ title, edition, footer, hint, scale, onReady, onTorn
           gl.disableVertexAttribArray(snowAttr);
         }
       }
-      // Idle demo: only the finger moves, along the guide and back; the pack stays shut. It stops
-      // while the handle is held and starts again 2.5s after a release.
-      if (!s.done && !s.auto && !s.drag && now >= s.demoAt) {
+      // Idle demo: only the finger moves, left to right along the guide, fading out as it goes; the
+      // pack stays shut. It stops while the handle is held and starts again 2.5s after a release.
+      let shown = 1;
+      if (ready && !s.done && !s.auto && !s.drag && now >= s.demoAt) {
         if (s.demoStart === 0) s.demoStart = now;
-        const d = ((now - s.demoStart) / 1000) % 3.6;
-        const ease = (x: number) => x * x * (3 - 2 * x);
-        s.hint = 0.8 * (d < 1.8 ? ease(d / 1.8) : d < 2.1 ? 1 : d < 2.7 ? 1 - ease((d - 2.1) / 0.6) : 0);
+        const d = ((now - s.demoStart) / 1000) % (DEMO_SLIDE + DEMO_GAP);
+        const k = Math.min(1, d / DEMO_SLIDE);
+        s.hint = d < DEMO_SLIDE ? k * k * (3 - 2 * k) : 0;
+        // A quick fade in at the left end, full for the first part of the way, then gone by the right end.
+        shown = d < DEMO_SLIDE ? Math.min(1, d / 0.2, (1 - s.hint) / 0.7) : 0;
       } else {
         s.hint = 0;
       }
+      handle.style.setProperty('--hand', shown.toFixed(2));
       handle.style.transform = `translateX(${(s.p + s.hint) * PACK_WIDTH}px)`;
       guide.style.clipPath = `inset(-8px -8px -8px ${s.p * PACK_WIDTH}px)`;
       frameId = requestAnimationFrame(draw);
@@ -338,36 +347,40 @@ export function PackStage({ title, edition, footer, hint, scale, onReady, onTorn
     };
   }, [title, edition, footer]);
 
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+  // The handle and the strip around the line share these: the cut goes to where the pointer is.
+  const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     const s = state.current;
     if (s.done || s.auto) return;
-    // Pointer movement is in screen pixels; the popup may be scaled (zoom), so take the ratio.
-    const parent = handleRef.current?.offsetParent;
-    const scale = parent instanceof HTMLElement && parent.offsetWidth > 0 ? parent.getBoundingClientRect().width / parent.offsetWidth : 1;
     s.moved = false;
     s.demoAt = Infinity;
-    s.drag = { id: event.pointerId, x: event.clientX, p: s.p, scale: scale || 1 };
+    s.drag = { id: event.pointerId, x: event.clientX, cutting: false };
     s.pointer = true;
     try {
       event.currentTarget.setPointerCapture(event.pointerId);
     } catch {
-      // Not supported: the drag still works while the pointer stays over the handle.
+      // Not supported: the drag still works while the pointer stays over the element.
     }
     event.preventDefault();
   };
-  const onPointerMove = (event: PointerEvent<HTMLButtonElement>) => {
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
     const s = state.current;
     const drag = s.drag;
-    if (!drag || event.pointerId !== drag.id) return;
+    const guide = guideRef.current;
+    if (!drag || !guide || event.pointerId !== drag.id) return;
     if (Math.abs(event.clientX - drag.x) > 6) s.moved = true;
-    s.p = Math.max(0, Math.min(1, drag.p + (event.clientX - drag.x) / drag.scale / PACK_WIDTH));
+    // Only a move to the right starts a cut, so a touch or a tap leaves the pack shut.
+    if (event.clientX - drag.x > 6) drag.cutting = true;
+    if (!drag.cutting) return;
+    // Both in screen pixels, so a scaled popup needs no correction.
+    const line = guide.getBoundingClientRect();
+    s.p = Math.max(0, Math.min(1, (event.clientX - line.left) / line.width));
     if (s.p >= 0.97) {
       s.drag = null;
       s.pointer = false;
       completeRef.current();
     }
   };
-  const release = (event: PointerEvent<HTMLButtonElement>) => {
+  const release = (event: PointerEvent<HTMLElement>) => {
     const s = state.current;
     if (!s.drag || event.pointerId !== s.drag.id) return;
     s.drag = null;
@@ -406,6 +419,15 @@ export function PackStage({ title, edition, footer, hint, scale, onReady, onTorn
         <canvas ref={canvasRef} className={styles.packCanvas} width={CANVAS_WIDTH} height={CANVAS_HEIGHT} data-popup-pack />
       </div>
       <div ref={guideRef} className={styles.guide} aria-hidden="true" />
+      <div
+        className={styles.strip}
+        aria-hidden="true"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={release}
+        onPointerCancel={release}
+        data-popup-strip
+      />
       <button
         ref={handleRef}
         type="button"

@@ -163,6 +163,29 @@ test.describe('welcome popup', () => {
     await expect(tear(page)).toHaveAttribute('aria-label', new RegExp(popup.packHint));
   });
 
+  test('the hand slides left to right, fading as it goes, and starts again from the left', async ({ page }) => {
+    await page.goto('./?popup=1');
+    await expectStage(page, 'pack');
+    // Sample the hand through one whole cycle and a little more.
+    const samples = await tear(page).evaluate(async (handle) => {
+      const out: { x: number; opacity: number }[] = [];
+      for (let i = 0; i < 90; i++) {
+        out.push({ x: new DOMMatrixReadOnly(getComputedStyle(handle).transform).m41, opacity: Number(getComputedStyle(handle.querySelector('svg')!).opacity) });
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return out;
+    });
+    const visible = samples.filter((sample) => sample.opacity > 0.05);
+    expect(visible.length).toBeGreaterThan(0);
+    expect(samples.some((sample) => sample.opacity === 0)).toBe(true);
+    // Nearly faded out by the far end, and it never travels back in sight.
+    expect(visible.filter((sample) => sample.x > 200).every((sample) => sample.opacity < 0.5)).toBe(true);
+    for (let i = 1; i < samples.length; i++) {
+      const [before, after] = [samples[i - 1]!, samples[i]!];
+      if (before.opacity > 0.05 && after.opacity > 0.05 && after.x < before.x) expect(after.x).toBeLessThan(40);
+    }
+  });
+
   test('snow falls over the pack and is gone once the pack is torn', async ({ page }) => {
     await page.goto('./?popup=1');
     await expectStage(page, 'pack');
@@ -218,6 +241,27 @@ test.describe('welcome popup', () => {
     await page.mouse.move(box.x + box.width / 2, y);
     await page.mouse.down();
     for (let i = 1; i <= 12; i++) await page.mouse.move(box.x + box.width / 2 + i * 20, y);
+    await page.mouse.up();
+    await expectStage(page, 'done');
+  });
+
+  test('a swipe along the line cuts the pack wherever the hand is', async ({ page }) => {
+    await page.goto('./?popup=1');
+    await expectStage(page, 'pack');
+    await expect(dialog(page).locator('[data-popup-pack]')).toHaveAttribute('data-ready', 'true');
+    // Wait until the hand has slid well away from the start of the line.
+    const offset = () => tear(page).evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m41);
+    await expect.poll(offset, { timeout: 10_000, intervals: [50] }).toBeGreaterThan(150);
+    const box = (await dialog(page).locator('[data-popup-strip]').boundingBox())!;
+    const y = box.y + box.height / 2;
+    // A tap on the strip leaves the pack shut.
+    await page.mouse.click(box.x + box.width * 0.9, y);
+    await page.waitForTimeout(400);
+    await expectStage(page, 'pack');
+    // A swipe from the left end, far from the hand, opens it.
+    await page.mouse.move(box.x + 6, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width - 4, y, { steps: 12 });
     await page.mouse.up();
     await expectStage(page, 'done');
   });
