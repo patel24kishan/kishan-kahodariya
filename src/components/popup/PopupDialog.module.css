@@ -333,6 +333,21 @@ button[data-popup-tear]:focus-visible {
   pointer-events: none;
 }
 
+/* Where a swipe cuts: a band around the line, a little past both ends. Under the hand. */
+.strip {
+  position: absolute;
+  top: 168px;
+  left: calc(50% - 139px);
+  z-index: 4;
+  width: 278px;
+  height: 64px;
+  touch-action: none;
+}
+
+.torn .strip {
+  pointer-events: none;
+}
+
 .torn .guide,
 .torn button[data-popup-tear] {
   opacity: 0;
@@ -383,6 +398,18 @@ button[data-popup-tear]:active {
   border-radius: 999px;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.75) 0, rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0) 72%);
   pointer-events: none;
+}
+
+/* The idle demo fades the hand as it slides (PackStage sets --hand). The button stays tappable;
+   keyboard focus keeps the hand in sight. */
+.finger,
+.touch {
+  opacity: var(--hand, 1);
+}
+
+button[data-popup-tear]:focus-visible .finger,
+button[data-popup-tear]:focus-visible .touch {
+  opacity: 1;
 }
 
 /* ---- Buttons ---------------------------------------------------------------------------- */
