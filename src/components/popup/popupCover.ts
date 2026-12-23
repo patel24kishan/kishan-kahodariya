@@ -2,7 +2,7 @@
  * The load screen that keeps the page from showing before the welcome popup.
  *
  * The page is prerendered, so it paints long before the script that decides to show the popup
- * has loaded. For a first-time phone visitor an inline script in index.html therefore marks
+ * has loaded. For a first-time visitor an inline script in index.html therefore marks
  * <html> with this class before the first paint, and a black load screen (#kk-load: a ring
  * counting 0 to 100) covers the page. When the popup is ready the app calls finishPopupCover():
  * the count runs to 100, the load screen fades away and the popup fades in. Where no popup is

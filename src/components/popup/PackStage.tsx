@@ -190,7 +190,7 @@ export function PackStage({ title, edition, footer, hint, scale, onReady, onTorn
     let lastFrame = started;
 
     // The artwork needs the fonts and the logo: the pack is drawn (and shown) once they are in.
-    void Promise.all([loadPackFonts(), loadLogo(assetUrl('/images/popup-pack-santa.png'), false)]).then(([, logo]) => {
+    void Promise.all([loadPackFonts(), loadLogo(assetUrl('/images/popup-pack-santa.png'))]).then(([, logo]) => {
       if (!alive) return;
       const art = drawPackArt({ title, edition, footer }, logo);
       gl.bindTexture(gl.TEXTURE_2D, texture);

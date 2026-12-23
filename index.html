@@ -94,19 +94,6 @@
         text-transform: uppercase;
         color: #faff69;
       }
-      #kk-load.kk-full .kk-ring {
-        animation: kk-pop 0.4s ease;
-      }
-      @keyframes kk-pop {
-        50% {
-          transform: scale(1.1);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        #kk-load.kk-full .kk-ring {
-          animation: none;
-        }
-      }
     </style>
     <!--kk:head-->
     <title>Kishan Kahodariya</title>
@@ -156,7 +143,7 @@
       /*
        * The load screen's count. It climbs towards 92% by itself (quick at first, then slower),
        * because nothing real can be measured before the app starts. When the popup is ready the
-       * app calls __kkLoad.finish(reveal): the count runs on to 100, the ring pulses, then the
+       * app calls __kkLoad.finish(reveal): the count runs on to 100, then the
        * popup fades in over it (reveal()) and the load screen is removed once it has. abort() removes it at once
        * (no popup is coming). After 12 seconds it gives up, so a broken script cannot leave the
        * page black.
@@ -188,21 +175,18 @@
         // through less and less. The load screen stays black underneath until the popup is fully
         // in, so the page behind it never shows; then it is removed unseen.
         function fadeOut() {
-          window.setTimeout(remove, 900);
+          window.setTimeout(remove, 300);
         }
         function frame(now) {
           if (over) return;
           var value;
           if (finishing) {
-            var k = Math.min(1, (now - finishing.at) / 450);
+            var k = Math.min(1, (now - finishing.at) / 150);
             value = finishing.from + (100 - finishing.from) * (k * k * (3 - 2 * k));
             paint(value);
             if (k >= 1) {
-              screen.classList.add('kk-full');
-              window.setTimeout(function () {
-                finishing.reveal();
-                fadeOut();
-              }, 300);
+              finishing.reveal();
+              fadeOut();
               return;
             }
           } else {
